@@ -102,3 +102,7 @@ test.profile.buildutil=**/buildutil/**/*Test*.java
 # Integration test profile: Tests requiring external processes (e.g. httpd)
 # Note: These tests are excluded by default as they require external binaries
 test.profile.integration=**/integration/**/Test*.java
+
+# Distribution test profile: Tests of the scripts in the bin directory of the distribution built by the deploy
+# target. They are only run by this profile, not by the integration profile.
+test.profile.distribution=**/integration/distribution/**/Test*.java

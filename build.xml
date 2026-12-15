@@ -2061,6 +2061,9 @@
       <condition property="test.name" value="${test.profile.integration}">
         <equals arg1="@{profile}" arg2="integration"/>
       </condition>
+      <condition property="test.name" value="${test.profile.distribution}">
+        <equals arg1="@{profile}" arg2="distribution"/>
+      </condition>
     </sequential>
   </macrodef>
 
@@ -2090,9 +2093,16 @@
       <equals arg1="${test.profile}" arg2="tribes"/>
     </condition>
 
-    <!-- Special handling for integration profile: include integration tests -->
+    <!-- Special handling for integration and distribution profiles: include integration tests -->
     <condition property="test.includeIntegration" value="true">
-      <equals arg1="${test.profile}" arg2="integration"/>
+      <or>
+        <equals arg1="${test.profile}" arg2="integration"/>
+        <equals arg1="${test.profile}" arg2="distribution"/>
+      </or>
+    </condition>
+    <!-- The distribution tests are only run by the distribution profile -->
+    <condition property="test.includeDistribution" value="true">
+      <equals arg1="${test.profile}" arg2="distribution"/>
     </condition>
 
     <echo message="Test profile: ${test.profile}"/>
@@ -2270,6 +2280,8 @@
         <exclude name="org/apache/tomcat/buildutil/**" unless="test.includeBuildutil" />
         <!-- Exclude integration tests requiring external binaries (unless explicitly requested via integration profile) -->
         <exclude name="**/integration/**" unless="test.includeIntegration" />
+        <!-- Exclude tests of the distribution's scripts (unless explicitly requested via distribution profile) -->
+        <exclude name="**/integration/distribution/**" unless="test.includeDistribution" />
         <!-- Exclude tests that require large heaps -->
         <exclude name="**/*LargeHeap.java" unless="${test.includeLargeHeap}" />
         <!-- Exclude FFM tests unless FFM has been compiled -->

@@ -678,6 +678,45 @@ NOTE: Cobertura is licensed under GPL v2 with parts of it being under
       loading automatically. Test subclasses only need to provide the
       test-specific httpd directives (proxy rules, extra modules, etc.).
 
+(7.6) Running distribution tests
+
+  Tomcat includes tests of the scripts in the bin directory (catalina,
+  startup, shutdown, configtest, version, digest and makebase). They run
+  the scripts of the distribution created by the deploy target
+  (output/build) as separate processes, using the .bat scripts on Windows
+  and the .sh scripts on other platforms. No additional software is
+  required. Tomcat is started with the JRE that runs the tests.
+
+  The distribution tests are excluded from the default test run and are
+  not part of the integration profile. To run them, use:
+
+      ant test -Dtest.profile=distribution
+
+  The distribution tests are located in:
+
+      test/org/apache/tomcat/integration/distribution/
+
+  Each test copies conf/ and webapps/ROOT (or all the web applications)
+  from output/build to a new CATALINA_BASE and replaces the shutdown and
+  HTTP connector ports in server.xml with free ports. The distribution in
+  output/build is never modified. Any Tomcat process a test starts is
+  stopped when the test ends.
+
+  Some checks do not run the scripts and are made for both the .sh and the
+  .bat scripts on every platform: line endings, missing labels in batch
+  files and scripts that are only provided for one platform. If the
+  release archives have been built (ant package-zip package-tgz), the line
+  endings and file modes of the scripts in them are also checked.
+
+  Tests for features that are not available are skipped. For example, the
+  test of "catalina run -security" only runs if the distribution supports
+  a SecurityManager (it provides conf/catalina.policy and the catalina
+  script accepts -security) and the JRE is Java 23 or earlier. Use a JRE
+  that supports a SecurityManager to test 10.1.x and earlier.
+
+  Set test.relaxTiming=true on slow systems to allow more time for Tomcat
+  to start and stop.
+
 
 (8) Source code checks
 
