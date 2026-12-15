@@ -40,11 +40,13 @@ import org.junit.Test;
 import org.apache.catalina.Container;
 import org.apache.catalina.Context;
 import org.apache.catalina.LifecycleState;
+import org.apache.catalina.Realm;
 import org.apache.catalina.Valve;
 import org.apache.catalina.connector.Request;
 import org.apache.catalina.connector.Response;
 import org.apache.catalina.core.StandardContext;
 import org.apache.catalina.core.StandardHost;
+import org.apache.catalina.realm.MemoryRealm;
 import org.apache.catalina.session.StandardManager;
 import org.apache.catalina.startup.HostConfig;
 import org.apache.catalina.startup.Tomcat;
@@ -218,12 +220,57 @@ public class TestMBeanFactory extends TomcatBaseTest {
 
 
     @Test
+    public void testRealmOnHost() throws Exception {
+        startWithRootContext();
+        writeUsersFile();
+        Container host = getTomcatInstance().getHost();
+        Realm engineRealm = getTomcatInstance().getEngine().getRealm();
+
+        String name = (String) invoke("createMemoryRealm", HOST);
+        Assert.assertNotNull(name);
+        Realm realm = host.getRealm();
+        Assert.assertTrue(realm instanceof MemoryRealm);
+        Assert.assertTrue(name, mbeanServer.isRegistered(new ObjectName(name)));
+
+        invoke("removeRealm", name);
+        Assert.assertFalse(name, mbeanServer.isRegistered(new ObjectName(name)));
+        // Without its own realm, the host uses the realm of the engine
+        Assert.assertSame(engineRealm, host.getRealm());
+    }
+
+
+    @Test
     public void testValveOnContext() throws Exception {
         Context ctx = startWithRootContext();
         doTestValve(getName(ctx));
         for (Valve valve : ctx.getPipeline().getValves()) {
             Assert.assertFalse(valve instanceof HeaderValve);
         }
+    }
+
+
+    @Test
+    public void testRealmOnContext() throws Exception {
+        Context ctx = startWithRootContext();
+        writeUsersFile();
+        Container host = getTomcatInstance().getHost();
+        // Give the host a realm of its own that must not be affected
+        String hostRealmName = (String) invoke("createMemoryRealm", HOST);
+        Realm hostRealm = host.getRealm();
+
+        String name = (String) invoke("createMemoryRealm", getName(ctx));
+        Assert.assertNotNull(name);
+        Assert.assertNotEquals(hostRealmName, name);
+        Realm contextRealm = ctx.getRealm();
+        Assert.assertTrue(contextRealm instanceof MemoryRealm);
+        Assert.assertNotSame(hostRealm, contextRealm);
+
+        invoke("removeRealm", name);
+        Assert.assertFalse(name, mbeanServer.isRegistered(new ObjectName(name)));
+        Assert.assertSame(hostRealm, host.getRealm());
+        // Without its own realm, the context uses the realm of the host
+        Assert.assertSame(hostRealm, ctx.getRealm());
+        Assert.assertTrue(mbeanServer.isRegistered(new ObjectName(hostRealmName)));
     }
 
 
@@ -239,6 +286,24 @@ public class TestMBeanFactory extends TomcatBaseTest {
         invoke("removeManager", name);
         Assert.assertNull(ctx.getManager());
         Assert.assertFalse(name, mbeanServer.isRegistered(new ObjectName(name)));
+    }
+
+
+    @Test
+    public void testServiceEngine() throws Exception {
+        startWithRootContext();
+
+        String name = (String) invoke("createStandardServiceEngine", "mbeanfactory", "localhost", "");
+        Assert.assertEquals("mbeanfactory:type=Engine", name);
+        Assert.assertNotNull(getTomcatInstance().getServer().findService("mbeanfactory"));
+        ObjectName service = new ObjectName("mbeanfactory:type=Service");
+        Assert.assertTrue(mbeanServer.isRegistered(service));
+
+        invoke("removeService", service.toString());
+        Assert.assertNull(getTomcatInstance().getServer().findService("mbeanfactory"));
+        Assert.assertTrue(mbeanServer.queryNames(new ObjectName("mbeanfactory:*"), null).isEmpty());
+        // The original service is not affected
+        assertHelloWorld("http://localhost:" + getPort() + "/");
     }
 
 
@@ -321,6 +386,17 @@ public class TestMBeanFactory extends TomcatBaseTest {
                         "</servlet-mapping></web-app>").getBytes(StandardCharsets.UTF_8));
         Files.write(new File(docBase, "index.txt").toPath(), content.getBytes(StandardCharsets.UTF_8));
         return docBase;
+    }
+
+
+    private void writeUsersFile() throws IOException {
+        // The default location used by MemoryRealm
+        File conf = new File(getTemporaryDirectory(), "conf");
+        addDeleteOnTearDown(conf);
+        Assert.assertTrue(conf.isDirectory() || conf.mkdirs());
+        Files.write(new File(conf, "tomcat-users.xml").toPath(),
+                "<tomcat-users><user username=\"test\" password=\"test\" roles=\"test\"/></tomcat-users>"
+                        .getBytes(StandardCharsets.UTF_8));
     }
 
 

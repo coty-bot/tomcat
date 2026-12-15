@@ -27,6 +27,7 @@ import org.apache.catalina.Context;
 import org.apache.catalina.Engine;
 import org.apache.catalina.Host;
 import org.apache.catalina.JmxEnabled;
+import org.apache.catalina.Lifecycle;
 import org.apache.catalina.Pipeline;
 import org.apache.catalina.Realm;
 import org.apache.catalina.Server;
@@ -832,8 +833,17 @@ public class MBeanFactory {
         ObjectName oname = new ObjectName(name);
         // Acquire a reference to the component to be removed
         Container container = getParentContainerFromChild(oname);
-        if (container != null) {
+        if (container == null) {
+            return;
+        }
+        // getRealm() returns the Realm of a parent if the container has none of its own
+        Realm realm = container.getRealm();
+        if (realm instanceof JmxEnabled && oname.equals(((JmxEnabled) realm).getObjectName())) {
             container.setRealm(null);
+            // setRealm() only stops the Realm. Destroy it to unregister its MBean.
+            if (realm instanceof Lifecycle) {
+                ((Lifecycle) realm).destroy();
+            }
         }
     }
 
@@ -855,6 +865,8 @@ public class MBeanFactory {
         ObjectName oname = new ObjectName(name);
         Service service = getService(oname);
         ((Server) container).removeService(service);
+        // removeService() only stops the Service. Destroy it to unregister its MBeans and those of its components.
+        service.destroy();
     }
 
 

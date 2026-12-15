@@ -485,6 +485,11 @@
         acted on the Host instead, so the component was not removed and
         <code>removeRealm</code> removed the Realm of the Host. (csutherl)
       </fix>
+      <fix>
+        Unregister the MBeans of the Realm and of the Service removed by the
+        <code>removeRealm</code> and <code>removeService</code> operations of
+        the <code>MBeanFactory</code> MBean. (csutherl)
+      </fix>
     </changelog>
   </subsection>
   <subsection name="Coyote">
