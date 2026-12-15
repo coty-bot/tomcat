@@ -1067,6 +1067,12 @@
         Improve robustness of the user data log suppression and string
         cache statistics to system clock jumps. (dsoumis)
       </fix>
+      <fix>
+        Fix log and exception messages that were shown as the resource bundle
+        key, or as <code>null</code>, because the key was missing from, or
+        misspelled in, the resource bundle used. Add a test that checks the
+        keys used in the code are present in the resource bundle. (csutherl)
+      </fix>
     </changelog>
   </subsection>
 </section>

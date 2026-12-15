@@ -83,7 +83,7 @@ public class MessageInfoImpl implements MessageInfo {
     public void setRequestMessage(Object request) {
         if (!(request instanceof HttpServletRequest)) {
             String typeName = request == null ? "null" : request.getClass().getName();
-            throw new IllegalArgumentException(sm.getString("authenticator.jaspic.badRequestType", typeName));
+            throw new IllegalArgumentException(sm.getString("messageInfoImpl.badRequestType", typeName));
         }
         this.request = (HttpServletRequest) request;
     }
@@ -92,7 +92,7 @@ public class MessageInfoImpl implements MessageInfo {
     public void setResponseMessage(Object response) {
         if (!(response instanceof HttpServletResponse)) {
             String typeName = response == null ? "null" : response.getClass().getName();
-            throw new IllegalArgumentException(sm.getString("authenticator.jaspic.badResponseType", typeName));
+            throw new IllegalArgumentException(sm.getString("messageInfoImpl.badResponseType", typeName));
         }
         this.response = (HttpServletResponse) response;
     }
