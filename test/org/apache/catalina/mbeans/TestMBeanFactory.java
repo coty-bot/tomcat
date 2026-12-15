@@ -40,9 +40,12 @@ import org.junit.Test;
 import org.apache.catalina.Container;
 import org.apache.catalina.Context;
 import org.apache.catalina.LifecycleState;
+import org.apache.catalina.Valve;
 import org.apache.catalina.connector.Request;
 import org.apache.catalina.connector.Response;
+import org.apache.catalina.core.StandardContext;
 import org.apache.catalina.core.StandardHost;
+import org.apache.catalina.session.StandardManager;
 import org.apache.catalina.startup.HostConfig;
 import org.apache.catalina.startup.Tomcat;
 import org.apache.catalina.startup.TomcatBaseTest;
@@ -215,6 +218,31 @@ public class TestMBeanFactory extends TomcatBaseTest {
 
 
     @Test
+    public void testValveOnContext() throws Exception {
+        Context ctx = startWithRootContext();
+        doTestValve(getName(ctx));
+        for (Valve valve : ctx.getPipeline().getValves()) {
+            Assert.assertFalse(valve instanceof HeaderValve);
+        }
+    }
+
+
+    @Test
+    public void testManagerOnContext() throws Exception {
+        Context ctx = startWithRootContext();
+
+        String name = (String) invoke("createStandardManager", getName(ctx));
+        Assert.assertNotNull(name);
+        Assert.assertTrue(ctx.getManager() instanceof StandardManager);
+        Assert.assertTrue(name, mbeanServer.isRegistered(new ObjectName(name)));
+
+        invoke("removeManager", name);
+        Assert.assertNull(ctx.getManager());
+        Assert.assertFalse(name, mbeanServer.isRegistered(new ObjectName(name)));
+    }
+
+
+    @Test
     public void testOperationsOnUnknownParent() throws Exception {
         startWithRootContext();
         try {
@@ -261,6 +289,11 @@ public class TestMBeanFactory extends TomcatBaseTest {
             }
         }
         return mbeanServer.invoke(factory, operation, values, signature);
+    }
+
+
+    private static String getName(Context ctx) {
+        return ((StandardContext) ctx).getObjectName().toString();
     }
 
 

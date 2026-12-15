@@ -478,6 +478,13 @@
         pipeline without being destroyed so that it can be added to a pipeline
         again. (markt)
       </add>
+      <fix>
+        Fix the <code>removeValve</code>, <code>removeRealm</code>,
+        <code>removeManager</code> and <code>removeLoader</code> operations of
+        the <code>MBeanFactory</code> MBean for a component of a Context. They
+        acted on the Host instead, so the component was not removed and
+        <code>removeRealm</code> removed the Realm of the Host. (csutherl)
+      </fix>
     </changelog>
   </subsection>
   <subsection name="Coyote">

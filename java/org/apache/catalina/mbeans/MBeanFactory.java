@@ -45,6 +45,7 @@ import org.apache.catalina.realm.UserDatabaseRealm;
 import org.apache.catalina.session.StandardManager;
 import org.apache.catalina.startup.ContextConfig;
 import org.apache.catalina.startup.HostConfig;
+import org.apache.catalina.util.ContextName;
 import org.apache.juli.logging.Log;
 import org.apache.juli.logging.LogFactory;
 import org.apache.tomcat.util.res.StringManager;
@@ -147,20 +148,23 @@ public class MBeanFactory {
     private Container getParentContainerFromChild(ObjectName oname) throws Exception {
 
         String hostName = oname.getKeyProperty("host");
-        String path = oname.getKeyProperty("path");
+        // The display name of the Context, see ContainerBase.getMBeanKeyProperties()
+        String contextDisplayName = oname.getKeyProperty("context");
         Service service = getService(oname);
         Container engine = service.getContainer();
         if (hostName == null) {
             // child's container is Engine
             return engine;
-        } else if (path == null) {
+        } else if (contextDisplayName == null) {
             // child's container is Host
             return engine.findChild(hostName);
         } else {
             // child's container is Context
             Container host = engine.findChild(hostName);
-            path = getPathStr(path);
-            return host.findChild(path);
+            if (host == null) {
+                return null;
+            }
+            return host.findChild(new ContextName(contextDisplayName, false).getName());
         }
     }
 
